@@ -82,6 +82,7 @@ function indexFiles(project) {
       mods: [],
     };
     Object.assign(f, file.ast || fallback(f));
+    if(file.ast?.python)f.refs=fallback(f).refs;
     paths.set(path, id);
     const key = stem === "mod" ? path.split("/").at(-2) : stem;
     stems.set(key, stems.has(key) ? null : id);

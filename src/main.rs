@@ -1,5 +1,7 @@
 mod analyze;
+mod history;
 mod scan;
+mod syntax;
 use serde_json::json;
 use std::{
     env, fs,
@@ -16,22 +18,73 @@ fn main() {
 fn run() -> io::Result<()> {
     let mut args = env::args_os().skip(1);
     let Some(first) = args.next() else {
-        println!("repomap <project> [output.html|output.json]\nWindows: Proje klasörünü repomap.exe üzerine sürükleyin.");
+        println!("{HELP}");
         return Ok(());
     };
     if first == "--help" || first == "-h" {
-        println!("repomap <project> [output.html|output.json]\nIncludes source code. Keep the output private.");
+        println!("{HELP}");
         return Ok(());
     }
-    let root = PathBuf::from(first).canonicalize()?;
+    let mut depth = 24usize;
+    let mut base = None;
+    let mut head = None;
+    let mut dest = None;
+    while let Some(a) = args.next() {
+        let mut next = || {
+            args.next()
+                .and_then(|v| v.into_string().ok())
+                .ok_or(io::Error::other(HELP))
+        };
+        match a.to_str() {
+            Some("--history") => {
+                depth = next()?
+                    .parse::<usize>()
+                    .ok()
+                    .filter(|n| *n <= 300)
+                    .ok_or(io::Error::other(HELP))?
+            }
+            Some("--base") => base = Some(next()?),
+            Some("--ref") => head = Some(next()?),
+            _ if dest.is_none() => dest = Some(PathBuf::from(a)),
+            _ => return Err(io::Error::other(HELP)),
+        }
+    }
+    let remote = first.to_string_lossy().starts_with("https://");
+    let temp = tempfile::tempdir()?;
+    let mut slug = String::new();
+    let root = if remote {
+        let (repo, pr) = history::github(&first.to_string_lossy())?;
+        slug = repo;
+        if let Some(n) = &pr {
+            head = Some(format!("repomap-pr-{n}"));
+            if base.is_none() {
+                base = Some("HEAD".into())
+            }
+        }
+        history::clone_bare(temp.path(), &slug, depth.max(1), pr.as_deref())?
+    } else {
+        PathBuf::from(first).canonicalize()?
+    };
     if !root.is_dir() {
         return Err(io::Error::other("Expected a folder"));
     }
-    let name = root.file_name().unwrap_or_default().to_string_lossy();
-    let dest = args.next().map(PathBuf::from);
+    let name = if remote {
+        slug.clone()
+    } else {
+        root.file_name()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned()
+    };
+    let snapshot = remote || head.is_some() || base.is_some();
+    let dir = if remote {
+        env::current_dir()?
+    } else {
+        root.clone()
+    };
     let auto = dest.is_none();
     let out = dest.unwrap_or_else(|| {
-        root.join(format!(
+        dir.join(format!(
             "repomap-{}.html",
             std::time::UNIX_EPOCH
                 .elapsed()
@@ -39,11 +92,29 @@ fn run() -> io::Result<()> {
                 .as_millis()
         ))
     });
-    let (files, skipped) = scan::collect(&root);
+    let mut git = if snapshot || depth > 0 && history::active(&root) {
+        history::read(
+            &root,
+            depth.max(1),
+            head.as_deref().unwrap_or("HEAD"),
+            base.as_deref(),
+        )?
+    } else {
+        serde_json::Value::Null
+    };
+    let (files, skipped) = if snapshot {
+        (history::latest(&git), 0)
+    } else {
+        scan::collect(&root)
+    };
+    if depth == 0 {
+        git = serde_json::Value::Null;
+    }
     if files.is_empty() {
         return Err(io::Error::other("No supported source files"));
     }
-    let data = json!({"name":name,"files":files,"skipped":skipped}).to_string();
+    let data =
+        json!({"name":name,"files":files,"skipped":skipped,"git":git,"slug":slug}).to_string();
     let body = match out.extension().and_then(|x| x.to_str()) {
         Some("json") => data,
         Some("html") => include_str!("../web/index.html")
@@ -57,7 +128,17 @@ fn run() -> io::Result<()> {
                     "\n",
                     include_str!("../web/detail.js"),
                     "\n",
-                    include_str!("../web/actions.js")
+                    include_str!("../web/actions.js"),
+                    "\n",
+                    include_str!("../web/insights.js"),
+                    "\n",
+                    include_str!("../web/timeline.js"),
+                    "\n",
+                    include_str!("../web/studio.js"),
+                    "\n",
+                    include_str!("../web/en.js"),
+                    "\n",
+                    "load(initial);"
                 ),
             )
             .replace("/*DATA*/null", &data.replace('<', "\\u003c")),
@@ -100,3 +181,4 @@ fn run() -> io::Result<()> {
     let _ = auto;
     Ok(())
 }
+const HELP:&str="RepoMap 1.0.0 | repomap <folder|https://github.com/owner/repo[/pull/N]> [out.html|out.json] [--history 0..300] [--ref branch] [--base branch]\nIncludes source and up to 24 Git snapshots by default. Use --history 0 for current files only.";

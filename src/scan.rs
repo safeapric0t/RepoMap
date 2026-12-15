@@ -55,13 +55,17 @@ pub fn collect(root: &Path) -> (Vec<Value>, usize) {
             .unwrap()
             .to_string_lossy()
             .replace('\\', "/");
-        let ast = if ext == "rs" {
-            analyze::parse(&code)
-        } else {
-            None
-        };
-        files.push(json!({"path":path,"code":code,"ast":ast}));
+        files.push(file(&path, &code));
     }
     files.sort_by(|a, b| a["path"].as_str().cmp(&b["path"].as_str()));
     (files, skipped)
+}
+pub fn file(path: &str, code: &str) -> Value {
+    let ext = path.rsplit('.').next().unwrap_or("");
+    let ast = if ext == "rs" {
+        analyze::parse(code)
+    } else {
+        crate::syntax::parse(ext, code)
+    };
+    json!({"path":path,"code":code,"ast":ast})
 }

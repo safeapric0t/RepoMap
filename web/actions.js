@@ -384,4 +384,3 @@ document.addEventListener("click", (e) => {
   }
   if (b.id === "try" || b.dataset.run) playground();
 });
-load(initial);
