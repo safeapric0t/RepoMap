@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'">
+<title>RepoMap</title><style>/*STYLE*/</style></head>
+<body>
+<header>
+<button id="menu" title="Dosyaları aç veya kapat" data-icon="menu"></button>
+<div class="brand"><svg viewBox="0 0 32 32" width="32" height="32"><rect width="32" height="32" rx="8" fill="#202626"/><path d="M5 10l7-3 8 3 7-3v15l-7 3-8-3-7 3z" fill="#ff7041"/><path d="M12 7l8 3v15l-8-3z" fill="#ffb37e"/><path d="M5 18l6-4 8 5 8-6" fill="none" stroke="white" stroke-width="2"/></svg>RepoMap</div>
+<button id="search" class="search"><i data-icon="search"></i>Dosya, sembol veya kod ara<kbd>Ctrl K</kbd></button>
+<div class="actions"><button id="help" title="Kılavuz ve kısayollar" data-icon="help"></button><button id="save" title="Dışa aktar" data-icon="download"></button><button id="open" class="dark"><i data-icon="folder"></i><span>Proje aç</span></button></div>
+</header>
+<main>
+<aside><div id="project"></div><div class="cap">DOSYALAR <small id="count"></small></div><nav id="tree"></nav><div id="bottom"></div></aside>
+<section>
+<div class="toolbar"><div id="modes"></div><button title="Haritayı genişlet" id="expand" data-icon="expand"></button></div>
+<div id="canvas"><div id="world"></div></div>
+<div id="hint"></div>
+<div class="zoom"><button id="minus" title="Uzaklaştır" data-icon="minus"></button><button id="percent" title="Gerçek boyut"></button><button id="plus" title="Yakınlaştır" data-icon="plus"></button><button id="fit" title="Sığdır (F)" data-icon="fit"></button></div>
+<div id="legend"></div>
+</section>
+<article><div id="head"></div><div id="tabs"></div><div id="detail"></div></article>
+</main>
+<footer></footer><dialog id="modal"></dialog><input hidden type="file" id="picker" webkitdirectory multiple><div id="toast" hidden></div>
+<script>const initial=/*DATA*/null;
+/*SCRIPT*/</script></body></html>
