@@ -1,51 +1,74 @@
 # RepoMap
 
-Explore a local codebase as a map. Select an edge to see the source line that connects two files. Trace paths, explore reverse dependencies, and inspect symbols without running the project.
+**Explore a codebase visually.** Click a dependency to see the exact source line, rewind Git history, or inspect the potential impact of a change before touching a file.
 
-The interface and the included walkthrough are in Turkish. The generated HTML works offline. No API key, remote service or JavaScript build step is required.
+[Download v1.0.0](https://github.com/safeapric0t/RepoMap/releases/tag/v1.0.0) · [Interactive demo (download HTML)](https://github.com/safeapric0t/RepoMap/releases/download/v1.0.0/RepoMap.html) · [Türkçe](#türkçe)
 
-![RepoMap with the Needle example](preview.png)
+![RepoMap showing the Needle search engine](preview.png)
 
-## Quick start
+## Start with a question
 
-Use stable Rust with a working linker. From the repository directory, run the following commands with a new output filename each time.
+- **Where do I begin?** Open the demo, select Onboarding, then follow the entry point to its dependencies. Click a file or a connection to see the underlying source. In Needle, try the query `rust rust` and inspect how duplicates are removed.
+- **What if I remove a module?** Right-click it, choose the deletion preview, then inspect incoming links, indirect dependents and separate Rust module declarations. The experiment never deletes project files.
+- **What changed?** Paste a public GitHub PR URL into PR / Diff. Inspect added, removed and changed source files, compare unmatched lines and review added or lost dependency edges. You can also select another local folder as the baseline.
+- **How did this grow?** Open Time Machine. Play or step through snapshots, switch between branch tips, select the change count for a comparison, or export a GIF or VP8 WebM. The downloadable Needle example includes five demonstration commits assembled for the walkthrough.
+
+## Run locally
+
+Download the Windows x64 executable, or build with a recent stable Rust toolchain and a C compiler. Git is required for repository history and URL imports in the CLI. The resulting HTML opens in a modern browser without a server.
 
 ```sh
 cargo build --release --locked
 cargo run --release -- example/needle needle.html
-cargo run --release -- /path/to/project map.html
+cargo run --release -- . history.html --history 40
+cargo run --release -- . changes.html --base main --ref feature
+cargo run --release -- https://github.com/dtolnay/itoa itoa.html
 ```
 
-Open the HTML file in a modern browser. On Windows you can also drop a folder onto repomap.exe. With no output path the CLI writes a timestamped HTML file inside that folder and requests the default browser on Windows. Existing files are never overwritten.
+The first argument can also be `https://github.com/OWNER/REPO/pull/NUMBER`. On Windows you can drag a project folder onto repomap.exe. Without an output filename the CLI creates a timestamped report and asks Windows to open it. Existing output files are protected. Use a .json suffix for the CLI data bundle.
 
-**Keep reports private.** HTML and CLI JSON embed source code, potentially including secrets. Check your Git status before committing. Browser JSON export contains paths and dependency metadata. Mermaid export contains the graph.
+**Keep private reports private.** CLI HTML and JSON embed source, and by default include Git history, commit subjects, author names and branch snapshots. This may include previously deleted source. Use `--history 0` for a current-only scan. Review reports before sharing. Prefer SVG or the browser metadata export when full source is unnecessary.
 
-## Türkçe kullanım
+## Explore
 
-1. Haritada **search.rs** dosyasını seç. Sağda açıklamayı, kodu ve testi gör. **Kod** sekmesindeki bir sembole tıklayarak tanımını ve adının geçtiği diğer satırları aç.
-2. **main.rs → search.rs** çizgisine tıkla. Çağrının kaynak satırını incele. Ok kullanan dosyadan kullanılan dosyaya gider.
-3. **Aramayı dene** bölümüne `rust arama` yaz. Aynı kelimeyi iki kere yazınca ne olduğunu incele. Bu bölüm örneği tarayıcıda simüle eder. Gerçek programı çalıştırmak için aşağıdaki komutu kullan.
-4. **token.rs** dosyasını seçip **Etki** görünümünü aç. Sorgunun ve indeksin aynı kelime ayırıcıya bağlı olduğunu görebilirsin. **Rota** bir hedefe en kısa yönlü bağımlılık yolunu gösterir.
-5. **Proje aç** ile kendi klasörünü seç. Ctrl K ile kod, dosya veya sembol ara. F tuşu haritayı sığdırır. 1, 2 ve 3 görünüm değiştirir. Yıldızlar yalnızca geçerli oturumda saklanır.
-6. **Adım adım keşfet** örnek projede elle hazırlanmış bir tur sunar. Diğer projelerde seçilen dosyadan başlayıp erişilebilen bağımlılıkları genişlik öncelikli sırayla gezer.
+| Tool | What it shows |
+| --- | --- |
+| Map, Impact, Route | File dependencies, reverse reachability and a shortest directed path. Drag nodes, pan, zoom, or use the minimap. |
+| Code DNA | File types, lines, symbols, most referenced files, technology name matches and contributions. |
+| Architecture X-Ray | Likely layers and cross-layer links inferred from paths. MVC is flagged when model, view and controller folders coexist. |
+| Code Health | Strongly connected components, missing incoming references, high coupling, long definitions, possible duplicate bodies and uncertain test links. Select a finding to inspect the line. |
+| Calls and data flow | Likely local call sites, argument expressions, and links to matching definitions. Names are resolved heuristically. |
+| Git layers | Churn and most frequent contributor over observed file changes. The initial snapshot is not credited to one author. |
+| Learn | Beginner, standard and expert views, guided tour, task-based onboarding, quizzes, bookmarks and browser-local notes. |
+| Export | Standalone HTML, JSON metadata, Mermaid, SVG, PNG, iframe and README snippets. Movie output samples at most 48 snapshots and 30 files per frame. WebM requires WebCodecs with VP8. |
+
+Use **Ctrl K** to search paths, code and symbols, **Ctrl P** for commands, **F** to fit, and **1 / 2 / 3** to switch the map mode. Right-click a node for contextual tools. Switch between English and Turkish at the top. Source comments and file names remain in the project's language. Folder watching uses a browser directory handle and checks for changes every three seconds where supported.
+
+### Optional AI tutor
+
+All analysis works without a key. Select AI, choose a provider, enter a model ID, inspect the preview and click Send. Only that action sends the selected excerpt (at most 80 lines and 8,000 characters), filename, question and level to the provider. OpenAI, Claude, Gemini and local Ollama adapters are included. Hosted providers require your own credentials and may charge for requests. Browser policies, CORS, model access and local Ollama origin settings can prevent requests. Keys are not persisted. Treat explanations as suggestions and check cited lines.
+
+### Git and analysis boundaries
+
+- The CLI uses syn for Rust and Tree-sitter for JavaScript, TypeScript, TSX and Python declarations. Python imports, browser directory scans, past snapshots and both sides of a diff use heuristic matching. A browser folder scan skips common generated directories but does not read .gitignore. The working-tree CLI scanner respects ignore rules.
+- This is a static, file-level map. Aliases, macros, dynamic imports, overloaded names, workspaces and re-exports can yield missing or inaccurate links. Argument expressions are not runtime values. Test signals do not measure coverage. Branch scores count conditional and loop tokens. Diff highlighting matches line occurrences rather than calculating a minimal patch.
+- CLI history reads first-parent snapshots at a Git root (24 by default, up to 300 with `--history`) and up to 12 local branch tips. Branch selection does not change the checkout. With `--base` the report compares committed code at the merge base and head. For a shallow clone, increase depth or use a full local clone. PR target lookup uses public GitHub metadata via curl when available, otherwise the default branch. Use `--base` to override.
+- Browser GitHub import uses the public GitHub API and raw content, without authentication. It samples up to six recent commits or both PR endpoints. Large repositories may take time and are subject to GitHub limits. For longer histories use the CLI.
+- Limits are 256 KiB per file, 1,500 source files and 12 MiB per snapshot, 32 MiB of distinct historical source, and 42 files on the interactive canvas. Search to refocus. Historical snapshots can be partial. Supported extensions are rs, js, mjs, jsx, ts, tsx and py.
+
+## VS Code and Docker
+
+Install the VSIX from Releases, set **repomap.executable** to the CLI path and run **RepoMap: Explore Workspace** or **RepoMap: Compare With Branch**. The extension opens a report in the external browser. Its storage contains the report source. Use the editor icon in a report to navigate to a local file.
 
 ```sh
-cargo run --manifest-path example/needle/Cargo.toml -- rust arama
+docker build -t repomap .
+mkdir -p result
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo:ro" -v "$PWD/result:/out" repomap /repo /out/map.html
 ```
 
-## How it works
+## Development
 
-- `src/scan.rs` filters local files. The CLI respects ignore rules. Browser folder selection skips common generated directories and hidden paths but does not read .gitignore.
-- `src/analyze.rs` uses syn and source spans to find Rust symbols, use trees, mod declarations and qualified calls. The Rust CLI emits this intermediate representation with source text when given a .json output path.
-- `web/model.js` matches local paths, deduplicates edges and computes routes and impact. Module declarations appear separately. Browser-only scans, failed Rust parses, Python, JavaScript and TypeScript use heuristic text matching.
-- `web/detail.js` displays leading comments, examples, tests and source evidence. Design rationale in Needle comes from its own documentation. Other projects get structural observations and potential impact, without guessing author intent. No AI model is bundled or contacted.
-- `web/app.js` and `web/actions.js` handle navigation, the interactive example, export and controls. Assets are compiled into the executable.
-
-### Limits
-
-This is a file-level static map. Alias resolution, workspaces, macro-generated code, methods, dynamic imports, re-exports and complex paths can produce missing or inaccurate edges. A route is not an execution trace. Same-name text matches are not verified references. Only local dependencies are drawn. Files must fit within 256 KiB each and 12 MiB total, with a maximum of 1,500 files. At most 42 files appear on the canvas at once. Use search to refocus.
-
-## Tests
+Rust collects source, parses declarations, and reads Git objects without checking out the inspected code. JavaScript resolves the file graph, computes metrics and renders reports. Assets are compiled into one executable. No npm build is needed.
 
 ```sh
 cargo test --locked
@@ -53,4 +76,10 @@ cargo test --locked --manifest-path example/needle/Cargo.toml
 node --test tests/model.cjs
 ```
 
-Node is only needed for the graph tests. The HTML and the CLI run without it.
+## Türkçe
+
+[Örnek HTML dosyasını indir](https://github.com/safeapric0t/RepoMap/releases/download/v1.0.0/RepoMap.html) ve tarayıcıda aç. **Proje aç** ile yerel klasör veya herkese açık GitHub adresi seç. Windows'ta proje klasörünü repomap.exe üzerine sürükleyerek Git geçmişini ve sözdizimi analizini de ekleyebilirsin.
+
+**Aramayı dene** ile örnek sorguyu değiştir. Haritadaki bir oka tıklayarak bağlantının kaynak satırını gör. Sağ tık menüsünde **Silsem ne olur?** dosyaları değiştirmeden etkiyi gösterir. **Time Machine** geçmişi, **PR / Diff** iki sürüm arasındaki farkı açar. **Ctrl P** komutları, **Ctrl K** aramayı açar.
+
+HTML raporları kaynak kodu ve varsa geçmiş sürümleri içerir. Özel projelerin raporlarını paylaşmadan önce kontrol et. AI öğretmeni isteğe bağlıdır. Gönder düğmesine bastığında önizlenen kod ve soru seçtiğin sağlayıcıya iletilir.

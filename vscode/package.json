@@ -1,0 +1,13 @@
+{
+ "name":"repomap-explorer","displayName":"RepoMap Explorer","version":"1.0.0",
+ "description":"Open an interactive dependency map for a local Git workspace using the RepoMap CLI.",
+ "publisher":"safeapric0t","license":"UNLICENSED",
+ "repository":{"type":"git","url":"https://github.com/safeapric0t/RepoMap.git"},
+ "engines":{"vscode":"^1.86.0"},"categories":["Visualization"],
+ "main":"./extension.cjs",
+ "capabilities":{"untrustedWorkspaces":{"supported":false},"virtualWorkspaces":{"supported":false}},
+ "contributes":{
+  "commands":[{"command":"repomap.explore","title":"RepoMap: Explore Workspace"},{"command":"repomap.compare","title":"RepoMap: Compare With Branch"}],
+  "configuration":{"title":"RepoMap","properties":{"repomap.executable":{"type":"string","scope":"machine","default":"repomap","description":"Path to the RepoMap executable."},"repomap.history":{"type":"number","default":24,"minimum":0,"maximum":300,"description":"Number of Git snapshots to include."}}}
+ }
+}

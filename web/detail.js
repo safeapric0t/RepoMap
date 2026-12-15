@@ -32,11 +32,11 @@ function snippet(f, start, end, line = 0) {
     last +
     '</span><button data-copy="' +
     [f.id, first, last] +
-    '" title="Kodu kopyala">' +
+    T('" title="Kodu kopyala">', '" title="Copy code">') +
     icon("copy", 15) +
     '</button><button data-wide="' +
     [f.id, line || first] +
-    '" title="Geniş görünüm">' +
+    T('" title="Geniş görünüm">', '" title="Expand">') +
     icon("expand", 15) +
     "</button></div><pre>" +
     f.lines
@@ -126,80 +126,111 @@ function summary(f) {
         .map((x) => x.name)
         .join(", "),
     ) + (list.length > 3 ? " …" : "");
+  if (demo && english && englishDemo[f.stem])
+    docs.splice(0, docs.length, ...englishDemo[f.stem]);
   const what = docs[0]
     ? esc(docs[0])
     : (first
-        ? "Tanımlanan semboller arasında " + names(f.symbols) + " var. "
+        ? T("Tanımlanan semboller arasında ", "Defined symbols include ") +
+          names(f.symbols) +
+          T(" var. ", ". ")
         : "") +
       (f.out.length
-        ? "Bu dosya " +
+        ? T("Bu dosya ", "This file uses ") +
           names(f.out.map((e) => files[e.to])) +
-          " ile bağlantılı."
-        : "Bu dosyadan başka bir proje dosyasına giden bağlantı bulunamadı.");
+          T(" ile bağlantılı.", ". ")
+        : T(
+            "Bu dosyadan başka bir proje dosyasına giden bağlantı bulunamadı.",
+            "No outgoing local dependency found.",
+          ));
   const why =
     demo && docs[1]
       ? esc(docs.slice(1).join(" "))
       : upstream
-        ? "Buradaki değişiklik " +
+        ? T("Buradaki değişiklik ", "A change here could affect ") +
           upstream +
-          " dosyayı etkileyebilir. Önce " +
+          T(" dosyayı etkileyebilir. Önce ", " files. Check uses in ") +
           names(f.inc.map((e) => files[e.from])) +
-          " içindeki kullanımları kontrol et."
+          T(" içindeki kullanımları kontrol et.", " first.")
         : f.symbols.some((s) => s.name === "main")
-          ? "main uygulamanın giriş noktasıdır. Çalışma akışını anlamak için ilk çağrıları burada izle."
-          : "Bu dosyaya gelen yerel bağımlılık bulunamadı. Dinamik çağrılar veya dış kullanıcılar olabilir.";
+          ? T(
+              "main uygulamanın giriş noktasıdır. Çalışma akışını anlamak için ilk çağrıları burada izle.",
+              "Start with the calls inside main to understand program flow.",
+            )
+          : T(
+              "Bu dosyaya gelen yerel bağımlılık bulunamadı. Dinamik çağrılar veya dış kullanıcılar olabilir.",
+              "No incoming links found. External consumers or dynamic calls may exist.",
+            );
   let html =
-    heading("book", "Ne yapıyor?") +
+    heading("book", T("Ne yapıyor?", "What does it do?")) +
     "<p>" +
     what +
     "</p>" +
     (docs.length
-      ? "<small>Kaynak · " + esc(f.name) + " içindeki yorum</small>"
+      ? T("<small>Kaynak · ", "<small>Source · ") +
+        esc(f.name) +
+        T(" içindeki yorum</small>", " comment</small>")
       : "") +
-    heading("bulb", demo ? "Neden böyle?" : "Neden önemli?") +
+    heading(
+      "bulb",
+      demo
+        ? T("Neden böyle?", "Why this design?")
+        : T("Neden önemli?", "Why does it matter?"),
+    ) +
     "<p>" +
     why +
     "</p>";
   const l = first?.line || f.out[0]?.refs[0].line || 1;
   html +=
-    heading("code", "Kodda nerede?") +
+    heading("code", T("Kodda nerede?", "Where in the code?")) +
     snippet(f, l, Math.min(first?.end > l ? first.end : l + 5, l + 7), l) +
     '<button class="link" data-loc="' +
     [f.id, l] +
-    '">Kaynakta aç ' +
+    T('">Kaynakta aç ', '">View source ') +
     icon("next", 14) +
     "</button>";
   if (demo)
     html +=
-      heading("terminal", "Örnek") +
+      heading("terminal", T("Örnek", "Example")) +
       '<div class="example">' +
       esc(examples[f.stem]) +
-      '</div><button class="link" data-run="1">Sorguyu değiştir ve dene ' +
+      T(
+        '</div><button class="link" data-run="1">Sorguyu değiştir ve dene ',
+        '</div><button class="link" data-run="1">Try a different query ',
+      ) +
       icon("play", 14) +
       "</button>";
   if (!demo && f.symbols.length)
     html +=
-      heading("box", "Sembolü incele") +
+      heading("box", T("Sembolü incele", "Inspect symbol")) +
       f.symbols
         .slice(0, 8)
         .map((s) => symbolButton(f, s))
         .join("");
   if (test)
-    html += heading("play", "Test örneği") + snippet(f, test.line, test.end);
+    html +=
+      heading("play", T("Test örneği", "Test example")) +
+      snippet(f, test.line, test.end);
   else if (caller) {
     const ref = caller.refs[0];
     html +=
       heading(
         "route",
-        ref.kind === "call" ? "Kullanım örneği" : "İçe aktarma örneği",
+        ref.kind === "call"
+          ? T("Kullanım örneği", "Usage example")
+          : T("İçe aktarma örneği", "Import example"),
       ) + snippet(files[caller.from], ref.line - 1, ref.line + 1, ref.line);
   } else if (!demo)
     html +=
-      heading("route", "Kullanım örneği") +
-      "<p>Bu dosya için yerel bir kullanım örneği bulunamadı.</p>";
+      heading("route", T("Kullanım örneği", "Usage example")) +
+      T(
+        "<p>Bu dosya için yerel bir kullanım örneği bulunamadı.</p>",
+        "<p>No local usage example found.</p>",
+      );
   if (f.out.length)
     html +=
-      heading("map", "Kullandığı dosyalar") + f.out.map(edgeItem).join("");
+      heading("map", T("Kullandığı dosyalar", "Dependencies")) +
+      f.out.map(edgeItem).join("");
   return html;
 }
 function inspect() {
@@ -211,20 +242,32 @@ function inspect() {
     esc(f.name) +
     "</h2><small>" +
     esc(f.path) +
-    '</small></div><button id="star" title="Yer işareti" style="color:' +
+    T(
+      '</small></div><button id="star" title="Yer işareti" style="color:',
+      '</small></div><button id="star" title="Bookmark" style="color:',
+    ) +
     (marks.has(cur) ? "#cb8300" : "#687571") +
     '">' +
     (marks.has(cur) ? "★" : icon("star", 19)) +
-    '</button><button id="closeinfo" title="Kapat">' +
+    T(
+      '</button><button id="closeinfo" title="Kapat">',
+      '</button><button id="closeinfo" title="Close">',
+    ) +
     icon("close") +
     "</button></div>";
   $("star").onclick = () => {
     marks.has(cur) ? marks.delete(cur) : marks.add(cur);
+    prefs.stars = [...marks].map((i) => files[i].path);
+    persist();
     tree();
     inspect();
   };
   $("closeinfo").onclick = () => document.body.classList.remove("info");
-  $("tabs").innerHTML = ["Genel bakış", "Kod", "Bağlantılar"]
+  $("tabs").innerHTML = [
+    T("Genel bakış", "Overview"),
+    T("Kod", "Code"),
+    T("Bağlantılar", "Links"),
+  ]
     .map(
       (s, i) =>
         '<button data-tab="' +
@@ -239,35 +282,54 @@ function inspect() {
   const sym = f.symbols.map((s) => symbolButton(f, s)).join("");
   const related = walk(cur, true);
   const links =
-    heading("route", "Gelen · " + f.inc.length) +
-    (f.inc.map(edgeItem).join("") || "<p>Gelen bağlantı bulunamadı.</p>") +
-    heading("map", "Giden · " + f.out.length) +
-    (f.out.map(edgeItem).join("") || "<p>Giden bağlantı bulunamadı.</p>") +
-    heading("impact", "Olası etki") +
+    heading("route", T("Gelen · ", "Incoming · ") + f.inc.length) +
+    (f.inc.map(edgeItem).join("") ||
+      T("<p>Gelen bağlantı bulunamadı.</p>", "<p>No incoming links.</p>")) +
+    heading("map", T("Giden · ", "Outgoing · ") + f.out.length) +
+    (f.out.map(edgeItem).join("") ||
+      T("<p>Giden bağlantı bulunamadı.</p>", "<p>No outgoing links.</p>")) +
+    heading("impact", T("Olası etki", "Potential impact")) +
     "<p>" +
     (related.size - 1) +
-    ' dosya bu dosyaya doğrudan veya dolaylı bağlı.</p><button class="link" data-mode="1">Etki haritasına geç →</button>' +
+    T(
+      ' dosya bu dosyaya doğrudan veya dolaylı bağlı.</p><button class="link" data-mode="1">Etki haritasına geç →</button>',
+      ' files depend on this file.</p><button class="link" data-mode="1">Show impact →</button>',
+    ) +
     (f.mods.length
-      ? heading("folder", "Modül bildirimleri") +
-        "<p>Bildirim tek başına kullanım göstermez.</p>" +
+      ? heading("folder", T("Modül bildirimleri", "Module declarations")) +
+        T(
+          "<p>Bildirim tek başına kullanım göstermez.</p>",
+          "<p>A declaration alone does not imply use.</p>",
+        ) +
         f.mods.map((r) => item(files[r.id], "mod · L" + r.line)).join("")
       : "");
   const detail = $("detail");
   detail.innerHTML =
     (tab === 0
-      ? summary(f)
+      ? explanation(f)
       : tab === 1
-        ? heading("code", "Kaynak · " + f.lines.length + " satır") +
+        ? heading(
+            "code",
+            T("Kaynak · ", "Source · ") +
+              f.lines.length +
+              T(" satır", " lines"),
+          ) +
           snippet(f, 1, f.lines.length, selectedLine) +
-          heading("box", "Semboller · " + f.symbols.length) +
+          heading("box", T("Semboller · ", "Symbols · ") + f.symbols.length) +
           sym
         : links) +
     '<p style="margin-top:22px"><small>' +
     (f.ast
-      ? "Rust · syn ile sözdizimi analizi"
-      : "Sezgisel eşleştirme · eksikler olabilir") +
+      ? f.path.endsWith(".rs")
+        ? "Rust · syn AST"
+        : "Tree-sitter AST" + (f.ast.partial ? " · partial" : "")
+      : T(
+          "Sezgisel eşleştirme · eksikler olabilir",
+          "Heuristic match · may be incomplete",
+        )) +
     "</small></p>";
   detail.scrollTop = 0;
+  quickActions();
   if (tab === 1) scrollLine(detail);
 }
 function scrollLine(el) {
@@ -280,7 +342,10 @@ function popup(title, body, wide = false) {
   modal.innerHTML =
     '<div class="row"><h2 class="grow">' +
     esc(title) +
-    '</h2><button title="Kapat" id="dismiss">' +
+    T(
+      '</h2><button title="Kapat" id="dismiss">',
+      '</h2><button title="Close" id="dismiss">',
+    ) +
     icon("close", 20) +
     "</button></div>" +
     body;
@@ -297,14 +362,17 @@ function edgeInfo(e) {
     "<p>" +
       esc(f.path) +
       (call
-        ? " içinde bir modül çağrısı bulundu."
-        : " içinde yerel bir içe aktarma bulundu. Bu satır tek başına bir çağrı olduğunu göstermez.") +
+        ? T(" içinde bir modül çağrısı bulundu.", " contains a qualified call.")
+        : T(
+            " içinde yerel bir içe aktarma bulundu. Bu satır tek başına bir çağrı olduğunu göstermez.",
+            " contains an import. This alone does not establish a call.",
+          )) +
       "</p>" +
       e.refs
         .slice(0, 15)
         .map((r) => snippet(f, r.line - 1, r.line + 1, r.line))
         .join("") +
-      item(g, "Hedefe git"),
+      item(g, T("Hedefe git", "Open target")),
   );
 }
 function list(title, items, empty) {
@@ -333,14 +401,17 @@ function tour(step) {
     const f = order[i],
       s = f.symbols[0];
     popup(
-      "Keşif · " + (i + 1) + " / " + order.length,
+      T("Keşif · ", "Explore · ") + (i + 1) + " / " + order.length,
       "<h3>" +
         badge(f) +
         esc(f.path) +
         "</h3><p>" +
         esc(
-          f.lines.find((l) => l.startsWith("//!"))?.slice(3) ||
-            "Bu dosyadan " + f.out.length + " yerel bağlantı çıkıyor.",
+          (demo && english ? englishDemo[f.stem]?.[0] : null) ||
+            f.lines.find((l) => l.startsWith("//!"))?.slice(3) ||
+            T("Bu dosyadan ", "This file has ") +
+              f.out.length +
+              T(" yerel bağlantı çıkıyor.", " local dependencies."),
         ) +
         "</p>" +
         (demo
@@ -349,10 +420,18 @@ function tour(step) {
         snippet(f, s?.line || 1, (s?.line || 1) + 6) +
         '<div class="row"><button id="prev" ' +
         (!i ? "disabled" : "") +
-        '>← Geri</button><button class="grow" data-file="' +
+        T(
+          '>← Geri</button><button class="grow" data-file="',
+          '>← Back</button><button class="grow" data-file="',
+        ) +
         f.id +
-        '">Haritada aç</button><button class="dark" id="next">' +
-        (i === order.length - 1 ? "Bitir" : "İleri →") +
+        T(
+          '">Haritada aç</button><button class="dark" id="next">',
+          '">Show on map</button><button class="dark" id="next">',
+        ) +
+        (i === order.length - 1
+          ? T("Bitir", "Finish")
+          : T("İleri →", "Next →")) +
         "</button></div>",
     );
     $("prev").onclick = () => show(i - 1);

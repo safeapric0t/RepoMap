@@ -107,7 +107,9 @@ function toast(s) {
   clearTimeout(timer);
   timer = setTimeout(() => ($("toast").hidden = true), 3000);
 }
-function load(project) {
+function load(project, frame = false) {
+  if (!frame) startProject(project);
+  const keep = frame ? files[cur]?.path : null;
   data = project;
   files = indexFiles(data);
   demo =
@@ -130,9 +132,13 @@ function load(project) {
         : /^(main|app|lib|index|__main__)$/.test(f.stem),
     ) || files[0]
   ).id;
+  if (keep) cur = files.find((f) => f.path === keep)?.id ?? cur;
   mode = tab = 0;
   selectedLine = 0;
-  marks = new Set();
+  marks = new Set(
+    files.filter((f) => prefs.stars?.includes(f.path)).map((f) => f.id),
+  );
+  analyzeFiles();
   target = [...walk(cur).keys()].at(-1);
   document.title = data.name + " · RepoMap";
   $("project").innerHTML =
@@ -142,7 +148,7 @@ function load(project) {
     esc(data.name) +
     '</strong></div><small style="display:block;margin:7px 0 0 29px">' +
     (demo
-      ? "Rust · Arama motoru"
+      ? T("Rust · Arama motoru", "Rust · Search engine")
       : [
           ...new Set(files.map((f) => f.path.split(".").pop().toUpperCase())),
         ].join(" · ")) +
@@ -151,38 +157,61 @@ function load(project) {
   $("bottom").innerHTML =
     '<button class="full" id="bookmarks">' +
     icon("star") +
-    'Yer işaretleri</button><button class="full" id="tour">' +
+    T(
+      'Yer işaretleri</button><button class="full" id="tour">',
+      'Bookmarks</button><button class="full" id="tour">',
+    ) +
     icon("book") +
-    "Adım adım keşfet</button>";
+    T("Adım adım keşfet</button>", "Guided tour</button>");
   if (demo)
     $("bottom").insertAdjacentHTML(
       "afterbegin",
-      '<button id="try" class="full">' + icon("play") + "Aramayı dene</button>",
+      '<button id="try" class="full">' +
+        icon("play") +
+        T("Aramayı dene</button>", "Try search</button>"),
     );
   $("tour").onclick = () => tour(0);
   $("bookmarks").onclick = () =>
     list(
-      "Yer işaretleri",
+      T("Yer işaretleri", "Bookmarks"),
       files.filter((f) => marks.has(f.id)),
-      "Dosya adının yanındaki yıldızla bu oturum için kaydet.",
+      T(
+        "Dosya adının yanındaki yıldızla bu oturum için kaydet.",
+        "Click the star next to a filename to bookmark it.",
+      ),
     );
   document.querySelector("footer").innerHTML =
-    "<span><i></i> Yerel analiz</span><span>" +
+    T(
+      "<span><i></i> Yerel analiz</span><span>",
+      "<span><i></i> Local analysis</span><span>",
+    ) +
     files.length +
-    " dosya</span><span>" +
+    T(" dosya</span><span>", " files</span><span>") +
     files.reduce((n, f) => n + f.out.length, 0) +
-    ' bağlantı</span><span class="optional">' +
+    T(
+      ' bağlantı</span><span class="optional">',
+      ' links</span><span class="optional">',
+    ) +
     files.reduce((n, f) => n + f.symbols.length, 0) +
-    ' sembol</span><span class="grow"></span>' +
+    T(
+      ' sembol</span><span class="grow"></span>',
+      ' symbols</span><span class="grow"></span>',
+    ) +
     (data.skipped
-      ? '<button id="skips">' + data.skipped + " atlandı</button>"
+      ? '<button id="skips">' +
+        data.skipped +
+        T(" atlandı</button>", " skipped</button>")
       : "") +
     "<span>" +
     files.filter((f) => f.ast).length +
     " AST · " +
     files.filter((f) => !f.ast).length +
-    ' sezgisel</span><span class="optional">v0.1.0</span>';
+    T(
+      ' sezgisel</span><span class="optional">v1.0.0</span>',
+      ' heuristic</span><span class="optional">v1.0.0</span>',
+    );
   if ($("skips")) $("skips").onclick = help;
+  studio();
   tree();
   graph();
   inspect();
@@ -233,7 +262,13 @@ function highlight() {
   b.scrollIntoView({ block: "nearest" });
 }
 function choose(id, line = 0) {
-  const refit = mode !== 0 || files.length > 42;
+  if (layer === 8 && !deleted?.has(+id)) {
+    layer = 0;
+    $("layer").value = 0;
+    graph();
+  }
+  if (+id !== cur) navigate(+id);
+  const refit = mode !== 0 || files.length > 42 || layer === 8 || layer === 9;
   cur = +id;
   tab = line ? 1 : 0;
   selectedLine = +line;
@@ -244,8 +279,13 @@ function choose(id, line = 0) {
   inspect();
 }
 function graph(reset = true) {
-  const { visible, edges, hint } = view();
-  $("modes").innerHTML = ["Harita", "Etki", "Rota"]
+  let { visible, edges, hint } = view();
+  if (mode === 0) ({ visible, edges, hint } = layerView(visible, edges, hint));
+  $("modes").innerHTML = [
+    T("Harita", "Map"),
+    T("Etki", "Impact"),
+    T("Rota", "Route"),
+  ]
     .map(
       (name, i) =>
         '<button data-mode="' +
@@ -267,10 +307,10 @@ function graph(reset = true) {
   $("legend").innerHTML =
     '<svg width="31" height="12"><path d="M1 6H29M23 1l6 5-6 5" stroke="#e36738" stroke-width="1.8" fill="none"/></svg> ' +
     (mode === 0
-      ? "Seçili bağlantı"
+      ? T("Seçili bağlantı", "Selected link")
       : mode === 1
-        ? "Bağımlılık"
-        : "İzlenen yol");
+        ? T("Bağımlılık", "Dependency")
+        : T("İzlenen yol", "Traced path"));
   if (reset || !scene) scene = layout(visible, edges);
   const { pos } = scene;
   let lines = '<svg width="1" height="1">';
@@ -382,22 +422,25 @@ function graph(reset = true) {
             : "—") +
           "</b>" +
           f.lines.length +
-          " satır</span></button>"
+          T(" satır</span></button>", " lines</span></button>")
         );
       })
       .join("");
+  decorate(visible);
   if (reset) fit();
+  else mini();
 }
 function transform() {
   world.style.transform =
     "translate(" + tx + "px," + ty + "px) scale(" + scale + ")";
   $("percent").textContent = Math.round(scale * 100) + "%";
+  mini();
 }
 function fit() {
   if (!scene) return;
   const w = canvas.clientWidth,
     h = canvas.clientHeight,
-    top = $("hint").innerHTML ? 122 : 77;
+    top = $("hint").innerHTML ? 150 : 99;
   scale = Math.max(
     0.07,
     Math.min(1.14, (w - 46) / scene.w, (h - top - 73) / scene.h),

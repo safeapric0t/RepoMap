@@ -82,7 +82,7 @@ function indexFiles(project) {
       mods: [],
     };
     Object.assign(f, file.ast || fallback(f));
-    if(file.ast?.python)f.refs=fallback(f).refs;
+    if (file.ast?.python) f.refs = fallback(f).refs;
     paths.set(path, id);
     const key = stem === "mod" ? path.split("/").at(-2) : stem;
     stems.set(key, stems.has(key) ? null : id);
@@ -173,12 +173,17 @@ function view() {
   if (mode === 1) {
     ids = [...up.keys()];
     hint =
-      ids.length - 1 + " dosya doğrudan veya dolaylı olarak bu dosyaya bağlı.";
+      ids.length -
+      1 +
+      T(
+        " dosya doğrudan veya dolaylı olarak bu dosyaya bağlı.",
+        " files directly or indirectly depend on this file.",
+      );
   } else if (mode === 2) {
     route = down.get(target) || [];
     ids = route.length ? route : [cur, target];
     hint =
-      'Hedef <select id="target">' +
+      T('Hedef <select id="target">', 'Target <select id="target">') +
       files
         .map(
           (f) =>
@@ -192,7 +197,9 @@ function view() {
         )
         .join("") +
       "</select> " +
-      (route.length ? route.length - 1 + " adım" : "Bu yönde yol yok");
+      (route.length
+        ? route.length - 1 + T(" adım", " steps")
+        : T("Bu yönde yol yok", "No directed path"));
   } else {
     ids = [
       ...new Set([
@@ -203,11 +210,15 @@ function view() {
       ]),
     ];
     if (ids.length > 42)
-      hint =
-        "Seçime yakın 42 dosya gösteriliyor. Diğerleri için aramayı kullan.";
+      hint = T(
+        "Seçime yakın 42 dosya gösteriliyor. Diğerleri için aramayı kullan.",
+        "Showing 42 files near the selection. Search for other files.",
+      );
   }
-  if (ids.length > 42 && mode === 1) hint += " İlk 42 dosya görünür.";
-  if (ids.length > 42 && mode === 2) hint += " İlk 42 adım görünür.";
+  if (ids.length > 42 && mode === 1)
+    hint += T(" İlk 42 dosya görünür.", " Showing the first 42 files.");
+  if (ids.length > 42 && mode === 2)
+    hint += T(" İlk 42 adım görünür.", " Showing the first 42 steps.");
   const keep = new Set(ids.slice(0, 42));
   const visible = files.filter((f) => keep.has(f.id));
   const edges = visible.flatMap((f) =>

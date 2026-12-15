@@ -86,6 +86,45 @@ pub fn clone_bare(
     }
     Ok(dir)
 }
+/// Use public PR metadata when available. A merged PR's head may already be
+/// contained in the target branch, so use its first commit's parent then.
+pub fn pr_target(slug: &str, n: &str) -> Option<String> {
+    let fetch = |suffix: &str| -> Option<Value> {
+        let url = format!("https://api.github.com/repos/{slug}/pulls/{n}{suffix}");
+        let output = Command::new("curl")
+            .args(["-q", "-fsS", "--max-time", "12", &url])
+            .output()
+            .ok()?;
+        serde_json::from_slice(&output.stdout).ok()
+    };
+    let pr = fetch("")?;
+    if pr["merged"].as_bool() == Some(true) {
+        return fetch("/commits?per_page=1")?[0]["parents"][0]["sha"]
+            .as_str()
+            .map(str::to_owned);
+    }
+    pr["base"]["ref"].as_str().map(str::to_owned)
+}
+pub fn fetch_missing(dir: &Path, r: &str, depth: usize) -> io::Result<String> {
+    if resolve(dir, r).is_ok() {
+        return Ok(r.into());
+    }
+    if r.starts_with('-') || r.contains(':') || r.contains('*') || r.is_empty() {
+        return Err(io::Error::other("Invalid ref"));
+    }
+    git(
+        dir,
+        &[
+            "fetch",
+            "--depth",
+            &depth.to_string(),
+            "--no-tags",
+            "origin",
+            r,
+        ],
+    )?;
+    resolve(dir, "FETCH_HEAD")
+}
 pub fn active(dir: &Path) -> bool {
     line(dir, &["rev-parse", "--show-prefix"]).is_ok_and(|s| s.is_empty())
         && line(dir, &["rev-parse", "--verify", "HEAD"]).is_ok()

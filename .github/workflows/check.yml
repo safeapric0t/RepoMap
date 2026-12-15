@@ -13,3 +13,12 @@ jobs:
       - run: cargo test --locked
       - run: cargo test --locked --manifest-path example/needle/Cargo.toml
       - run: node --test tests/model.cjs
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t repomap .
+      - run: |
+          mkdir -p result
+          docker run --rm -v "$PWD/example/needle:/repo:ro" -v "$PWD/result:/out" repomap /repo /out/needle.html
+          grep -q "repeated_word_wins" result/needle.html

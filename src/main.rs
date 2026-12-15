@@ -58,10 +58,20 @@ fn run() -> io::Result<()> {
         if let Some(n) = &pr {
             head = Some(format!("repomap-pr-{n}"));
             if base.is_none() {
-                base = Some("HEAD".into())
+                base = Some(history::pr_target(&slug,n).unwrap_or_else(||{
+                 eprintln!("PR metadata unavailable. Comparing against the default branch. Override with --base.");
+                 "HEAD".into()
+                }))
             }
         }
-        history::clone_bare(temp.path(), &slug, depth.max(1), pr.as_deref())?
+        let bare = history::clone_bare(temp.path(), &slug, depth.max(1), pr.as_deref())?;
+        if let Some(r) = &head {
+            head = Some(history::fetch_missing(&bare, r, depth.max(1))?)
+        }
+        if let Some(r) = &base {
+            base = Some(history::fetch_missing(&bare, r, depth.max(1))?)
+        }
+        bare
     } else {
         PathBuf::from(first).canonicalize()?
     };
@@ -76,6 +86,11 @@ fn run() -> io::Result<()> {
             .to_string_lossy()
             .into_owned()
     };
+    if base.is_some() && depth == 0 {
+        return Err(io::Error::other(
+            "Comparisons require --history 1 or higher",
+        ));
+    }
     let snapshot = remote || head.is_some() || base.is_some();
     let dir = if remote {
         env::current_dir()?
@@ -118,7 +133,13 @@ fn run() -> io::Result<()> {
     let body = match out.extension().and_then(|x| x.to_str()) {
         Some("json") => data,
         Some("html") => include_str!("../web/index.html")
-            .replace("/*STYLE*/", include_str!("../web/style.css"))
+            .replace(
+                "/*STYLE*/",
+                concat!(
+                    include_str!("../web/style.css"),
+                    include_str!("../web/studio.css")
+                ),
+            )
             .replace(
                 "/*SCRIPT*/",
                 concat!(
@@ -135,6 +156,7 @@ fn run() -> io::Result<()> {
                     include_str!("../web/timeline.js"),
                     "\n",
                     include_str!("../web/studio.js"),
+                    include_str!("../web/export.js"),
                     "\n",
                     include_str!("../web/en.js"),
                     "\n",
