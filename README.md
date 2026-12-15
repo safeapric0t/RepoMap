@@ -4,7 +4,15 @@
 
 [Download v1.0.0](https://github.com/safeapric0t/RepoMap/releases/tag/v1.0.0) · [Interactive demo (download HTML)](https://github.com/safeapric0t/RepoMap/releases/download/v1.0.0/RepoMap.html) · [Türkçe](#türkçe)
 
-![RepoMap showing the Needle search engine](preview.png)
+## RepoMap in 40 seconds
+
+| [English · Download MP4](https://github.com/safeapric0t/RepoMap/releases/download/v1.0.0/RepoMap-EN.mp4) | [Türkçe · MP4 indir](https://github.com/safeapric0t/RepoMap/releases/download/v1.0.0/RepoMap-TR.mp4) |
+| --- | --- |
+| [![English demo with captions showing the dependencies of search.rs](media/RepoMap-EN.jpg)](https://github.com/safeapric0t/RepoMap/releases/download/v1.0.0/RepoMap-EN.mp4) | [![Türkçe sesli ve altyazılı tanıtımda search.rs bağlantıları](media/RepoMap-TR.jpg)](https://github.com/safeapric0t/RepoMap/releases/download/v1.0.0/RepoMap-TR.mp4) |
+
+Follow a call to line 14, replay five Git snapshots and preview what might break if you remove the tokenizer. Both videos include narration and on-screen captions.
+
+[Full-size map](preview.png)
 
 ## Start with a question
 
@@ -77,6 +85,8 @@ node --test tests/model.cjs
 ```
 
 ## Türkçe
+
+[40 saniyelik Türkçe tanıtımı indir](https://github.com/safeapric0t/RepoMap/releases/download/v1.0.0/RepoMap-TR.mp4) · [İngilizce sürüm](https://github.com/safeapric0t/RepoMap/releases/download/v1.0.0/RepoMap-EN.mp4)
 
 [Örnek HTML dosyasını indir](https://github.com/safeapric0t/RepoMap/releases/download/v1.0.0/RepoMap.html) ve tarayıcıda aç. **Proje aç** ile yerel klasör veya herkese açık GitHub adresi seç. Windows'ta proje klasörünü repomap.exe üzerine sürükleyerek Git geçmişini ve sözdizimi analizini de ekleyebilirsin.
 
